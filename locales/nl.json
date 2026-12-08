@@ -1086,5 +1086,15 @@
   },
   "sdongle": {
     "energyWarning": "Het vermogen van dit apparaat is het verbruik van het hele huis, dat Homey Energie als extra verbruiker telt zolang het apparaat niet is uitgesloten. Sluit het uit van Energie (Instellingen → Energie → „Exclude from Energy”). Al uitgesloten? Zet die instelling dan één keer uit en weer aan: Homey meldt ze de app alleen bij een wijziging."
+  },
+  "ems": {
+    "notify": {
+      "batteryFull": "EMS: Batterij vol — {{soc}}%",
+      "batteryLow": "EMS: Batterij bijna leeg — {{soc}}%",
+      "deviceStarted": "EMS: {{name}} gestart",
+      "deviceStopped": "EMS: {{name}} gestopt",
+      "priceForecastStale": "EMS: Prijsvoorspelling al {{hours}} uur niet bijgewerkt — prijsgeoptimaliseerd laden loopt door tot er nieuwe gegevens zijn.",
+      "tickOverrun": "EMS: Regellus overbelast — één ronde duurt tot {{maxMs}} ms, het interval is {{intervalMs}} ms"
+    }
   }
 }

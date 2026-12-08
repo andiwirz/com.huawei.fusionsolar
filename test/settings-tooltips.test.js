@@ -122,7 +122,7 @@ test('the EMS notification switch names everything it silences', () => {
   // _postNotification is called for: a device started/stopped, battery full, battery low,
   // a stale price forecast, a tick overrun.
   const calls = ['lib/ems/simpleDevices.js', 'lib/ems/priceForecast.js', 'lib/ems/history.js', 'drivers/energy_management/device.js']
-    .map((f) => (fs.readFileSync(path.join(ROOT, f), 'utf8').match(/this\._postNotification\(`/g) || []).length)
+    .map((f) => (fs.readFileSync(path.join(ROOT, f), 'utf8').match(/this\._postNotification\('ems\.notify\.|this\._postNotification\(on \?/g) || []).length)
     .reduce((a, b) => a + b, 0);
   assert.strictEqual(calls, 5, 'the EMS posts to the timeline on more or fewer occasions now — update the tooltip');
   const h = setting('energy_management', 'enable_timeline_notifications').hint.de;

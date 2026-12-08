@@ -1086,5 +1086,15 @@
   },
   "sdongle": {
     "energyWarning": "This device's power reading is the whole house's consumption, which Homey Energy counts as one more consumer unless the device is excluded. Exclude it from Energy (Settings → Energy → \"Exclude from Energy\"). Excluded already? Then switch that setting off and on once: Homey tells the app only when it changes."
+  },
+  "ems": {
+    "notify": {
+      "batteryFull": "EMS: Battery full — {{soc}}%",
+      "batteryLow": "EMS: Battery low — {{soc}}%",
+      "deviceStarted": "EMS: {{name}} started",
+      "deviceStopped": "EMS: {{name}} stopped",
+      "priceForecastStale": "EMS: Price forecast not updated for {{hours}} h — price-optimised charging runs continuously until new data arrives.",
+      "tickOverrun": "EMS: Control loop overloaded — one run takes up to {{maxMs}} ms, the interval is {{intervalMs}} ms"
+    }
   }
 }

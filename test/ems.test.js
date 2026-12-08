@@ -4151,10 +4151,15 @@ function makeSkipDevice() {
     _notified: [],
     _diag: { tickSkipped: 0, avgTickMs: 400, maxTickMs: 9000 },
     getSetting: () => true,          // Zeitleisten-Meldungen aktiviert
-    homey: { notifications: { createNotification: () => Promise.resolve() } },
+    // The real _postNotification, with homey.__ rendering the English locale: the
+    // message is looked up by key since 1.3.20 (issue #39).
+    homey: {
+      __: (key, vars = {}) => key.split('.').reduce((o, k) => o[k], require('../locales/en.json'))
+        .replace(/\{\{(\w+)\}\}/g, (_m, v) => String(vars[v])),
+      notifications: { createNotification: ({ excerpt }) => { d._notified.push(excerpt); return Promise.resolve(); } },
+    },
   };
   Object.assign(d, historyMixin);
-  d._postNotification = function (msg) { this._notified.push(msg); };
   return d;
 }
 

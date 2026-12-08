@@ -1,4 +1,9 @@
 {
+  "1.3.20": {
+    "en": "Energy management: timeline notifications (battery full or low, device started or stopped, price forecast not updated, control loop overloaded) now follow Homey's language. Until now they always came in German.",
+    "de": "Energiemanagement: Die Zeitleisten-Meldungen (Batterie voll oder niedrig, Gerät gestartet oder gestoppt, Preisprognose nicht aktualisiert, Regelschleife überlastet) folgen jetzt der Sprache von Homey. Bisher kamen sie immer auf Deutsch.",
+    "nl": "Energiebeheer: de tijdlijnmeldingen (batterij vol of bijna leeg, apparaat gestart of gestopt, prijsvoorspelling niet bijgewerkt, regellus overbelast) volgen nu de taal van Homey. Tot nu toe kwamen ze altijd in het Duits."
+  },
   "1.3.19": {
     "en": "SDongle (Modbus): a grid or house power stuck at 2147483647 W is cleared. That is Huawei's code for \"no value\"; earlier versions stored it as a reading, and on a system without a Huawei power meter the dongle never sends a real value to replace it. The field now stays empty; a real last reading is kept as before. Also: while a Modbus device is unreachable, the log no longer writes a line every minute, so the start of an outage stays in the log.",
     "de": "SDongle (Modbus): Eine Netz- oder Hausleistung, die auf 2147483647 W stehen blieb, wird gelöscht. Das ist Huaweis Code für „kein Wert“; frühere Versionen speicherten ihn als Messwert, und bei einer Anlage ohne Huawei-Zähler schickt der Dongle nie einen echten Wert, der ihn ersetzt. Das Feld bleibt jetzt leer; ein echter letzter Messwert bleibt wie bisher stehen. Ausserdem: Solange ein Modbus-Gerät nicht erreichbar ist, schreibt das Log nicht mehr jede Minute eine Zeile, so bleibt der Beginn einer Störung im Log.",

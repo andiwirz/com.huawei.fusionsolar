@@ -1228,7 +1228,7 @@ class EmsDevice extends Device {
         st.lowFired  = false;
         this.log(`[EMS] battery ${device.id}: SOC ${Math.round(soc)}% ≥ ${fullSoc}% → ems_battery_full`);
         this._addHistoryEvent(HIST.DEVICE, 'battery_full', `${Math.round(soc)}% ≥ ${fullSoc}%`, device.id);
-        this._postNotification(`EMS: Batterie voll — ${Math.round(soc)}%`);
+        this._postNotification('ems.notify.batteryFull', { soc: Math.round(soc) });
         await this._settleWithin(
           this.homey.flow
             .getTriggerCard('ems_battery_full')
@@ -1244,7 +1244,7 @@ class EmsDevice extends Device {
         st.fullFired = false;
         this.log(`[EMS] battery ${device.id}: SOC ${Math.round(soc)}% < ${minSoc}% → ems_battery_low`);
         this._addHistoryEvent(HIST.DEVICE, 'battery_low', `${Math.round(soc)}% < ${minSoc}%`, device.id);
-        this._postNotification(`EMS: Batterie niedrig — ${Math.round(soc)}%`);
+        this._postNotification('ems.notify.batteryLow', { soc: Math.round(soc) });
         await this._settleWithin(
           this.homey.flow
             .getTriggerCard('ems_battery_low')

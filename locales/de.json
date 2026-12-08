@@ -1086,5 +1086,15 @@
   },
   "sdongle": {
     "energyWarning": "Die Leistung dieses Geräts ist der Verbrauch des ganzen Hauses, und Homey Energy zählt ihn als zusätzlichen Verbraucher, solange das Gerät nicht ausgenommen ist. Es aus Energy ausnehmen (Einstellungen → Energie → „Exclude from Energy“). Schon ausgenommen? Dann die Einstellung einmal aus- und wieder einschalten: Homey teilt sie der App nur bei einer Änderung mit."
+  },
+  "ems": {
+    "notify": {
+      "batteryFull": "EMS: Batterie voll — {{soc}}%",
+      "batteryLow": "EMS: Batterie niedrig — {{soc}}%",
+      "deviceStarted": "EMS: {{name}} gestartet",
+      "deviceStopped": "EMS: {{name}} gestoppt",
+      "priceForecastStale": "EMS: Preisprognose seit {{hours}}h nicht aktualisiert — preisoptimiertes Laden läuft durchgehend, bis neue Daten kommen.",
+      "tickOverrun": "EMS: Tick überlastet — ein Durchlauf dauert bis zu {{maxMs}} ms, Takt ist {{intervalMs}} ms"
+    }
   }
 }
