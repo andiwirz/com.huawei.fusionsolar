@@ -1,6 +1,6 @@
 {
   "id": "com.huawei.fusionsolar",
-  "version": "1.3.20",
+  "version": "1.3.21",
   "compatibility": ">=12.13.0",
   "sdk": 3,
   "platforms": [
@@ -14058,9 +14058,9 @@
           "nl": "Prijsvoorspelling instellen op [[prices]] voor [[period]]"
         },
         "hint": {
-          "en": "Feeds an hourly price array (e.g. the \"Prices\" token from \"Power by the Hour\"'s New prices received trigger, or any similar day-ahead price app) into the EMS for price-optimised EV charging (chargers set to \"Solar & price-optimised\"). Link this once from your price app's forecast trigger — no separate schedule needed.",
-          "de": "Speist ein stündliches Preis-Array (z.B. den \"Prices\"-Token vom \"New prices received\"-Trigger von \"Power by the Hour\", oder einer ähnlichen Day-Ahead-Preis-App) ins EMS für preisoptimiertes EV-Laden (Lader im Modus \"Solar & preisoptimiert\"). Einmalig mit dem Prognose-Trigger deiner Preis-App verknüpfen — kein separater Zeitplan nötig.",
-          "nl": "Voedt een uur-array met prijzen (bijv. de \"Prices\"-token van de New prices received-trigger van \"Power by the Hour\", of een vergelijkbare day-ahead-prijsapp) naar het EMS voor prijsgeoptimaliseerd laden (laders ingesteld op \"Zon & prijsgeoptimaliseerd\"). Eenmalig koppelen aan de voorspellingstrigger van je prijsapp. Geen apart schema nodig."
+          "en": "Feeds a price array (e.g. the \"Prices\" token from \"Power by the Hour\"'s New prices received trigger, or any similar day-ahead price app) into the EMS for price-optimised charging. Hourly and 15-minute prices both work: for today and tomorrow the number of values tells them apart (96 values on a day are quarter hours, 24 are hours). \"Next hours\" takes the length the last day array had; choose \"Next hours, 15-minute prices\" if you link only that one to a 15-minute source. Link this once from your price app's forecast trigger — no separate schedule needed.",
+          "de": "Speist ein Preis-Array (z.B. den \"Prices\"-Token vom \"New prices received\"-Trigger von \"Power by the Hour\", oder einer ähnlichen Day-Ahead-Preis-App) ins EMS für preisoptimiertes Laden. Stunden- und 15-Minuten-Preise gehen beide: Für heute und morgen sagt die Anzahl Werte, welche es sind (96 Werte an einem Tag sind Viertelstunden, 24 sind Stunden). \"Kommende Stunden\" nimmt die Länge des letzten Tages-Arrays; wähle \"Kommende Stunden, 15-Minuten-Preise\", wenn du nur diesen Zeitraum mit einer 15-Minuten-Quelle verknüpfst. Einmalig mit dem Prognose-Trigger deiner Preis-App verknüpfen — kein separater Zeitplan nötig.",
+          "nl": "Voedt een prijs-array (bijv. de \"Prices\"-token van de New prices received-trigger van \"Power by the Hour\", of een vergelijkbare day-ahead-prijsapp) naar het EMS voor prijsgeoptimaliseerd laden. Uurprijzen en 15-minutenprijzen werken allebei: voor vandaag en morgen bepaalt het aantal waarden welke het zijn (96 waarden op een dag zijn kwartieren van 15 minuten, 24 zijn uren). \"Komende uren\" neemt de lengte van de laatste dag-array; kies \"Komende uren, kwartierprijzen\" als je alleen die periode aan een bron met 15-minutenprijzen koppelt. Eenmalig koppelen aan de voorspellingstrigger van je prijsapp. Geen apart schema nodig."
         },
         "args": [
           {
@@ -14093,7 +14093,8 @@
             "values": [
               { "id": "this_day",   "title": { "en": "This day (starts at local midnight today)", "de": "Heute (beginnt Mitternacht heute)", "nl": "Vandaag (start om middernacht)" } },
               { "id": "tomorrow",   "title": { "en": "Tomorrow (starts at local midnight tomorrow)", "de": "Morgen (beginnt Mitternacht morgen)", "nl": "Morgen (start om middernacht morgen)" } },
-              { "id": "next_hours", "title": { "en": "Next hours (starts at the current hour)", "de": "Kommende Stunden (beginnt jetzige Stunde)", "nl": "Komende uren (start dit uur)" } }
+              { "id": "next_hours", "title": { "en": "Next hours (starts at the current hour, or quarter hour for 15-minute prices)", "de": "Kommende Stunden (beginnt jetzige Stunde, bei 15-Minuten-Preisen jetzige Viertelstunde)", "nl": "Komende uren (start dit uur, bij kwartierprijzen dit kwartier)" } },
+              { "id": "next_quarter_hours", "title": { "en": "Next hours, 15-minute prices (starts at the current quarter hour)", "de": "Kommende Stunden, 15-Minuten-Preise (beginnt jetzige Viertelstunde)", "nl": "Komende uren, kwartierprijzen (start dit kwartier)" } }
             ]
           }
         ]

@@ -4891,9 +4891,20 @@
     // Lightweight bar-chart preview (no chart library) — one bar per upcoming hourly
     // slot, height scaled between the min/max of the visible window, colour graded
     // green (cheap) → red (expensive), current slot highlighted in blue.
+    // The next 48 slots — or, for prices shorter than an hour, the next 24 hours: 48 quarter
+    // hours were only 12 hours ahead, too short to see tonight's cheap window (1.3.21).
+    function _emsPriceChartWindow(slots, now) {
+      var future = (slots || []).filter(function(s) { return s.end > now; });
+      var first = future[0];
+      if (first && first.end - first.start < 3600000) {
+        return future.filter(function(s) { return s.start < now + 24 * 3600000; });
+      }
+      return future.slice(0, 48);
+    }
     function _emsPriceChartRender(chartEl, slots) {
       var now = Date.now();
-      var future = (slots || []).filter(function(s) { return s.end > now; }).slice(0, 48);
+      var future = _emsPriceChartWindow(slots, now);
+      var subHour = future.length > 0 && future[0].end - future[0].start < 3600000;
       if (!future.length) {
         chartEl.innerHTML = '<div style="color:var(--c-label-3);font-size:12px;text-align:center;line-height:58px">' + _H.__('settings.priceForecastPreview.noDataYet') + '</div>';
         return;
@@ -4925,16 +4936,24 @@
       // Time-axis labels — one slot per bar-width above so they line up, but only
       // every Nth slot gets text (plus always the last one), so labels don't collide.
       var labelInterval = future.length <= 12 ? 2 : future.length <= 24 ? 3 : 4;
+      // Quarter hours: a label on every third full hour, never on 14:15 reading "14".
+      var labelEveryH = 3;
       html += '<div style="display:flex;gap:1px;margin-top:2px">';
       var lastIdx = future.length - 1;
       future.forEach(function(s, i) {
         // The forced last-slot label always shows; suppress a regular-interval label
         // that would land right next to it (within one interval) — otherwise their
         // text overlaps into unreadable clutter (e.g. "10 PM" + "12 PM" merging).
-        var isRegular = i % labelInterval === 0 && i !== lastIdx;
-        var tooCloseToEnd = isRegular && (lastIdx - i) < labelInterval;
-        var showLabel = (isRegular && !tooCloseToEnd) || i === lastIdx;
-        var txt = showLabel ? _emsHistEsc(new Date(s.start).toLocaleTimeString(undefined, { hour: '2-digit' })) : '';
+        var d = new Date(s.start);
+        var showLabel;
+        if (subHour) {
+          showLabel = d.getMinutes() === 0 && d.getHours() % labelEveryH === 0;
+        } else {
+          var isRegular = i % labelInterval === 0 && i !== lastIdx;
+          var tooCloseToEnd = isRegular && (lastIdx - i) < labelInterval;
+          showLabel = (isRegular && !tooCloseToEnd) || i === lastIdx;
+        }
+        var txt = showLabel ? _emsHistEsc(d.toLocaleTimeString(undefined, { hour: '2-digit' })) : '';
         html += '<div style="flex:1;min-width:2px;font-size:9px;color:var(--c-label-3);text-align:center;white-space:nowrap">' + txt + '</div>';
       });
       html += '</div>';
@@ -6020,6 +6039,9 @@
       modeRow.appendChild(chargerPlanStatus); modeRow.appendChild(chargerPlanRefreshBtn);
 
       function _fmtChargerSlotTime(ms) { return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
+      function _fmtChargerSlotList(slots) {
+        return _emsMergeSlots(slots).map(function(s) { return _fmtChargerSlotTime(s.start) + '–' + _fmtChargerSlotTime(s.end) + ' (' + s.price.toFixed(3) + ')'; }).join(', ');
+      }
       function _loadChargerPricePlan() {
         var mode = modeSel.value;
         var isPriceAware = mode === 'solar_price' || mode === 'solar_lowtariff';
@@ -6033,7 +6055,7 @@
           if (!plan) { chargerPlanStatus.textContent = _H.__('settings.chargers.noPlanYet'); return; }
           if (plan.chargeMode === 'solar_price') {
             var slotsTxt = plan.chargeSlots.length
-              ? plan.chargeSlots.map(function(s) { return _fmtChargerSlotTime(s.start) + '–' + _fmtChargerSlotTime(s.end) + ' (' + s.price.toFixed(3) + ')'; }).join(', ')
+              ? _fmtChargerSlotList(plan.chargeSlots)
               : _H.__('settings.chargers.nonePlanned');
             chargerPlanStatus.innerHTML =
               '<b>' + _H.__('settings.homeBatteries.plan.now') + '</b> ' + (plan.shouldChargeNow ? _H.__('settings.chargers.chargingCheapSlot') : _H.__('settings.chargers.notGridCharging') + ' (' + _emsHistEsc(plan.reason || '') + ')') +
@@ -8559,7 +8581,7 @@
         function _fmtSlotTime(ms) { return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
         function _fmtSlotList(slots) {
           if (!slots || !slots.length) return _H.__('settings.homeBatteries.plan.none');
-          return slots.map(function(s) { return _fmtSlotTime(s.start) + '–' + _fmtSlotTime(s.end) + ' (' + s.price.toFixed(3) + ')'; }).join(', ');
+          return _emsMergeSlots(slots).map(function(s) { return _fmtSlotTime(s.start) + '–' + _fmtSlotTime(s.end) + ' (' + s.price.toFixed(3) + ')'; }).join(', ');
         }
         function _loadBatPricePlan() {
           if (!priceChk.checked || !deviceId) { planStatus.textContent = ''; return; }
@@ -9050,6 +9072,22 @@
     function _emsHistFmt(ts) {
       var d = new Date(ts);
       return ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2);
+    }
+    // Back-to-back slots as one window, at their time-weighted average price. With 15-minute
+    // prices a two-hour charge was eight entries; with hourly ones 02:00–03:00, 03:00–04:00
+    // now reads 02:00–04:00 (1.3.21).
+    function _emsMergeSlots(slots) {
+      var out = [];
+      (slots || []).slice().sort(function(a, b) { return a.start - b.start; }).forEach(function(s) {
+        var last = out[out.length - 1];
+        var mins = (s.end - s.start) / 60000;
+        if (last && last.end === s.start) {
+          last.sum += s.price * mins; last.mins += mins; last.end = s.end; last.price = last.sum / last.mins;
+        } else {
+          out.push({ start: s.start, end: s.end, price: s.price, sum: s.price * mins, mins: mins });
+        }
+      });
+      return out;
     }
     function _emsHistEsc(s) {
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');

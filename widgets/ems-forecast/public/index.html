@@ -328,12 +328,23 @@ function fitHeight(Homey, el) {
     var slotPx = (chartEl.clientWidth || 300) / slots.length;
     var labelInterval = Math.max(1, Math.ceil(36 / Math.max(1, slotPx)));
     var lastIdx = slots.length - 1;
+    // Slots shorter than an hour (15-minute prices, 1.3.21) are labelled on full hours only,
+    // every so many hours as fit — a label on 14:15 reading "14" would sit a bar off.
+    var slotMin = (slots[0].end - slots[0].start) / 60000;
+    var subHour = slotMin > 0 && slotMin < 60;
+    var labelEveryH = subHour ? Math.max(1, Math.ceil(labelInterval * slotMin / 60)) : 1;
     var axisHtml = '';
     slots.forEach(function (s, i) {
-      var isRegular = i % labelInterval === 0 && i !== lastIdx;
-      var tooCloseToEnd = isRegular && (lastIdx - i) < labelInterval;
-      var showLabel = (isRegular && !tooCloseToEnd) || i === lastIdx;
-      var txt = showLabel ? esc(String(new Date(s.start).getHours())) : '';
+      var d = new Date(s.start);
+      var showLabel;
+      if (subHour) {
+        showLabel = d.getMinutes() === 0 && d.getHours() % labelEveryH === 0;
+      } else {
+        var isRegular = i % labelInterval === 0 && i !== lastIdx;
+        var tooCloseToEnd = isRegular && (lastIdx - i) < labelInterval;
+        showLabel = (isRegular && !tooCloseToEnd) || i === lastIdx;
+      }
+      var txt = showLabel ? esc(String(d.getHours())) : '';
       axisHtml += '<div class="axis-cell">' + txt + '</div>';
     });
     axisEl.innerHTML = axisHtml;
@@ -451,9 +462,12 @@ function fitHeight(Homey, el) {
 
     // forecast
     if (!price.configured) { showPriceNoData(T.notConfiguredPrice); return; }
-    var fcSlots = (price.slots || [])
-      .filter(function (s) { return s.end > nowMs; })
-      .slice(0, 48)
+    // 48 slots ahead, or 24 hours of shorter ones: 48 quarter hours reached only 12 hours (1.3.21).
+    var fcFuture = (price.slots || []).filter(function (s) { return s.end > nowMs; });
+    var fcSubHour = fcFuture.length && fcFuture[0].end - fcFuture[0].start < 3600000;
+    var fcSlots = (fcSubHour
+      ? fcFuture.filter(function (s) { return s.start < nowMs + 24 * 3600000; })
+      : fcFuture.slice(0, 48))
       .map(function (s) { return { start: s.start, end: s.end, value: s.price }; });
     showPriceChart(fcSlots, currency, statusLine(
       price.nowPrice != null ? fmtNum(Number(price.nowPrice), 3) : null,

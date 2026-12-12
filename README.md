@@ -245,6 +245,13 @@ Direct Modbus TCP connection to the Huawei SDongle A (unit ID 100).
 | Connection Type         | SDongle connection type (N/A, WLAN, 4G, WLAN-FE)                  |
 | Software Version        | The dongle's own OS version (register 30050)                       |
 
+> A power the dongle has no value for is not shown as 2,147,483,647 W. Huawei sends 2147483647
+> for "no value": right after an app restart while the dongle is still busy, and for grid and
+> house power all the time on a system without a Huawei power meter. The tile keeps the last
+> real reading, or stays empty when there has been none, and the app log says when the dongle
+> has no value and when it has one again (since 1.3.16). A 2147483647 that an earlier version
+> stored as a reading is cleared (since 1.3.19).
+
 ---
 
 ### Inverter SUN2000 (Modbus)
@@ -275,6 +282,10 @@ Direct Modbus TCP connection to the SUN2000 inverter or SDongle.
 > card writing to the inverter, a settings check or a timeout — keeps the rows and their last
 > values (since 1.2.316). PV power that was not read is not reported as 0 W either: the last
 > value stays.
+>
+> An inverter without a grid meter that reports the meter's power as 2147483647 W (Huawei's
+> "no value") counts as having no meter (since 1.3.17). With two inverters, the widgets took the
+> grid power from that one and showed a frozen export of 2,147,483 kW.
 
 ---
 
@@ -748,7 +759,7 @@ The gate closes at the bare comparison but **reopens only with 1 kWh of forecast
 EV chargers can be set to **"Solar & cheapest hours (forecast)"** mode. This combines the Solcast PV forecast with a pushed electricity-price forecast to charge on solar surplus first, and grid-charge only what solar won't cover, during the cheapest available hours before the car's deadline:
 
 1. Under **Cars**, set the car's usable **battery capacity (kWh)** and a **"Ready by"** time.
-2. Feed an hourly price forecast into the EMS via the **"Set price forecast"** flow action — it takes a JSON array of hourly prices and a period (*this day* / *tomorrow* / *next hours*). This works directly with [Power by the Hour](https://homey.app/)'s **"New prices received"** trigger (its `Prices` token is exactly this array — just drag it in) or Tibber, EPEX, or any similar day-ahead price app that can produce an hourly array.
+2. Feed a price forecast into the EMS via the **"Set price forecast"** flow action — it takes a JSON array of prices and a period (*this day* / *tomorrow* / *next hours*). This works directly with [Power by the Hour](https://homey.app/)'s **"New prices received"** trigger (its `Prices` token is exactly this array — just drag it in) or Tibber, EPEX, or any similar day-ahead price app that can produce such an array. Hourly and 15-minute prices both work (since 1.3.21). The array carries no times, so for *this day* and *tomorrow* the number of values says which: 96 on a day are quarter hours, 48 half hours, 24 hours — 92/46/23 on the short day of the clock change, 100/50/25 on the long one; any other count is read as hours. *Next hours* takes the length the last day array had, and starts at the current quarter hour when that was 15 minutes; choose *Next hours, 15-minute prices* when only that period is linked to a 15-minute source. Until 1.3.21 every value counted as an hour, so 96 quarter-hour prices were spread over four days and the cheap windows were planned at the wrong times (issue #41).
 3. Set the charger's **Charging mode** to *Solar & cheapest hours (forecast)*.
 
 Each tick, the EMS computes the car's remaining energy need (target − current SoC × capacity), subtracts what the Solcast forecast will deliver by the deadline, and — only for the remainder — checks whether *now* is one of the cheapest price slots before the deadline (ties prefer the later slot; a short block right before the deadline always charges regardless of price, as a safety margin). If the price feed goes stale or was never fed, it falls back to charging continuously so the car is never stranded just because a flow broke. Shows as the **Price-Optimised EV Charging** EMS mode. Without an assigned car with capacity and *Ready by* time the charger behaves like *Solar only*; without a Solcast forecast the whole remaining need is planned into the cheapest hours.
@@ -764,7 +775,7 @@ The same price forecast can also drive the home battery itself — a Homey equiv
 1. Enable **"Price-optimised charging"** for the battery and set a **Target SOC**, a **charge power** (kW, used only for the EMS's own scheduling math — it doesn't set the actual hardware limit), and how many hours to **reserve** for the most expensive part of the day (0 disables the reserve/hold behaviour). Optionally set **No grid charging above forecast** (kWh, `0` = off): when Solcast expects at least that much over the next 24 h, cheap-hour grid charging is skipped; a stale forecast leaves it charging as before. These four values can also be changed by a flow (since 1.3.14): **Set battery price control value** writes one of them into the battery's settings, exactly as if typed into the field — e.g. a lower forecast threshold in winter, or a target SOC that depends on tomorrow's weather. A value outside the field's range fails the flow instead of being clamped.
 2. In that battery's **Flow setup** below, wire up the *Force Charge*, *Max Discharge Power*, and *Normal Mode* rows to your battery's own action cards — same as any other EMS battery flow. Set **Max Discharge Power**'s value to `0` (or a low reserve figure): this is the flow the EMS fires to hold discharge back.
 
-Unlike EV charging, there's no "by" deadline — a battery has no real-world moment it must be ready by, so instead of a fixed clock-time cutoff, the EMS looks at a **rolling 24-hour window from now** and picks the cheapest hours within it to reach Target SOC, firing *Force Charge* when now is one of them. This lets it hold out for a genuinely cheaper hour later instead of being forced to commit early. Independently, it picks the `N` most expensive upcoming hours in that same window (the reserve) and fires *Max Discharge Power* outside them, *Normal Mode* inside them. If the price forecast is stale or missing, or a battery isn't SoC-readable, this does nothing — battery behaviour falls back to whatever the inverter/battery already does on its own. A live preview under each battery's price fields ("Refresh plan") shows, from the current forecast, what the battery is doing right now and its planned charge/reserve windows for the next 24h.
+Unlike EV charging, there's no "by" deadline — a battery has no real-world moment it must be ready by, so instead of a fixed clock-time cutoff, the EMS looks at a **rolling 24-hour window from now** and picks the cheapest hours within it to reach Target SOC, firing *Force Charge* when now is one of them. This lets it hold out for a genuinely cheaper hour later instead of being forced to commit early. Independently, it picks the `N` most expensive upcoming hours in that same window (the reserve) and fires *Max Discharge Power* outside them, *Normal Mode* inside them. If the price forecast is stale or missing, or a battery isn't SoC-readable, this does nothing — battery behaviour falls back to whatever the inverter/battery already does on its own. A live preview under each battery's price fields ("Refresh plan") shows, from the current forecast, what the battery is doing right now and its planned charge/reserve windows for the next 24h. Back-to-back slots read as one window at their average price (since 1.3.21), so two hours of quarter-hour prices are one entry, not eight; the price charts show the next 48 slots, or the next 24 hours when the slots are shorter than an hour.
 
 **Which flow rows the EMS drives, and which are yours.** The *Flow setup* panels create one Homey flow per row in the folder `_Huawei EMS`, and the rows are of two kinds. *Force Charge*, *Normal Mode* and *Max Discharge Power* on a battery, and *Enable/Disable export limit* on an inverter, arrive with a working trigger — the EMS fires those cards itself, so replacing their trigger is exactly how you switch price control or the export limit back off. Every other row arrives with a **placeholder** trigger that nothing fires, for you to replace in Homey with your own condition (a price app, a schedule). The flow list marks the difference: a working flow gets a green tick, one still sitting on its placeholder gets an amber ⚠ that says so. The ▶ button beside each flow fires that card exactly as the EMS would and now reports whether any flow was actually listening — `trigger()` resolves either way, so "it fired" and "something ran" are not the same statement. Note that pressing *Create / Update Flows* again deletes these flows by name and recreates them, so a trigger you edited by hand does not survive it.
 
@@ -903,7 +914,9 @@ The opposite direction is reported honestly too. What the EMS actually fires to 
 
 #### Feed-in Power Control
 
-These values are read from the inverter on startup and kept in sync.
+These values are read from the inverter on startup and kept in sync, in whole watts (since
+1.3.18; with steps of 100 W, a value the inverter held in between was rounded and written back
+on every sync).
 
 | Setting                    | Default | Description                                                                          |
 |----------------------------|---------|--------------------------------------------------------------------------------------|
@@ -955,6 +968,10 @@ sits in a group, the way the inverter's do:
 | Peak shaving | Peak shaving mode · Backup SoC for peak shaving (%) — the limits per time period are set in the FusionSolar app |
 | Notifications | Timeline notifications |
 
+The power settings the app takes over from the battery — max charge and discharge power, grid
+charge power and its limit — take whole watts since 1.3.18. With steps of 100 W, a battery
+reporting 2366 W was stored as 2400 W, and the app wrote the setting again on every sync.
+
 The EMMA battery has Connection, Change battery mode, Charging from the grid (max grid charging
 power) and Notifications. The DTSU666 has Connection and Notifications (Timeline notifications,
 on: meter status changes).
@@ -984,7 +1001,7 @@ on: meter status changes).
 | Setting                | Default | Description                                                                 |
 |------------------------|---------|-----------------------------------------------------------------------------|
 | Homey API Key          | –       | Created in Homey → Settings → System → API Keys, with read/write access to Devices and Flows. All other EMS configuration is in the app settings |
-| Timeline notifications | On      | When the EMS starts or stops a device, when the battery is full or low, when the price forecast has not been updated for hours, and when an EMS cycle overruns |
+| Timeline notifications | On      | When the EMS starts or stops a device, when the battery is full or low, when the price forecast has not been updated for hours, and when an EMS cycle overruns — in Homey's language (since 1.3.20; until then always in German) |
 | Debug logging          | Off     | Logs every tick's price/battery decision, not only changes — only while troubleshooting |
 
 ---
@@ -1173,7 +1190,7 @@ out — they are no longer offered for new flows, and existing flows keep workin
 | Enable or disable EMS | Switches the Energy Management on or off — the same as the device's on/off switch. While off it keeps showing readings but starts, stops and adjusts nothing; devices it started stay as they are, and its mode reads Disabled. |
 | Enable or disable EMS control for a device | Takes one charger or device out of EMS control, or hands it back — the same switch as in the EMS settings and the EMS Device widget, and saved there. While it is out, the EMS neither starts nor stops it. Fails if the device is no longer set up in the EMS. |
 | Set electricity price (per kWh) | Sets the current variable electricity price. Only used when the EMS price model is set to Variable. Call this from your dynamic-tariff app (e.g. Tibber, EPEX). |
-| Set price forecast | Feeds an hourly price array (e.g. the "Prices" token from "Power by the Hour"'s New prices received trigger, or any similar day-ahead price app) into the EMS for price-optimised EV charging (chargers set to "Solar & price-optimised"). Link this once from your price app's forecast trigger — no separate schedule needed. |
+| Set price forecast | Feeds a price array (e.g. the "Prices" token from "Power by the Hour"'s New prices received trigger, or any similar day-ahead price app) into the EMS for price-optimised charging. Hourly and 15-minute prices both work: for today and tomorrow the number of values tells them apart (96 values on a day are quarter hours, 24 are hours). "Next hours" takes the length the last day array had; choose "Next hours, 15-minute prices" if you link only that one to a 15-minute source. Link this once from your price app's forecast trigger — no separate schedule needed. |
 | Set car target charge (%) | Sets the car target charge. If the vehicle has no target-charge capability the value is kept virtually in the EMS. Also fires the matching "Set charge X%" flow so the vehicle is updated. |
 | Set solar forecast correction factor | Sets the correction factor under App Settings → EMS → Data sources → Solar Forecast and saves it there, as if typed into the field. It applies at once to the forecast values, the chart and every EMS decision that uses the forecast, e.g. 0.8 when Solcast forecasts 25 % more than your plant yields. Allowed: 0.3–1.5; a value outside fails the flow. |
 | Set battery price control value | Changes one value of a home battery's price-optimised charging under App Settings → EMS → Data sources → Home Batteries and saves it there, as if typed into the field; the EMS decides with it from its next cycle. Ranges as on the page: target SOC 0–100 %, charge power 0–50 kW, reserve peak hours 0–24 h, no grid charging above forecast 0–500 kWh (0 = off). A value outside fails the flow. Does not switch price control on or off. |
@@ -1471,6 +1488,11 @@ logs itself, driver names in the device list, device setting labels, capability 
 and flow card text. Only units have no `nl` (see Scope); Homey shows them from `en`, and they are
 the same in every language.
 
+Two exceptions remain. The Energy Management's status text — what its tile and history say it
+is doing — is German in every language, and the OCPP chargers' timeline notifications are
+English. The EMS timeline notifications follow Homey's language since 1.3.20; until then they
+were German too (issue #39).
+
 ### Scope
 
 Dutch is complete. The fourteen `app.json` entries still without `nl` are `units` — `W`, `kW`,
@@ -1517,7 +1539,9 @@ all devices.
 **Live log** is everything the app writes, the last 1500 lines in memory. A device that keeps
 polling fine writes its `Poll OK` line once every 15 minutes, with the number of polls it stands
 for; a failure that repeats unchanged is written in full three times, then every 15 minutes with a
-count — so a few devices cannot push the morning's problem out of the 1500 lines. It holds every write to a device
+count — so a few devices cannot push the morning's problem out of the 1500 lines. While the app
+backs off from an unreachable Modbus device, its "backing off" line counts as the failure it
+names, so an outage no longer writes a line a minute (since 1.3.19). It holds every write to a device
 with `Write start`, `Write OK` or the failure, each saved settings page (`Settings saved: …`)
 and each flow card (`[flow] …`). It is cleared by a restart or an update, and is what
 *More → Apps → FusionSolar → Submit App Logs* sends.
