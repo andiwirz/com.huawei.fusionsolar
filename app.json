@@ -1,6 +1,6 @@
 {
   "id": "com.huawei.fusionsolar",
-  "version": "1.3.21",
+  "version": "1.3.22",
   "compatibility": ">=12.13.0",
   "sdk": 3,
   "platforms": [
@@ -13766,19 +13766,19 @@
       {
         "id": "luna2000_set_capacity_control_mode",
         "title": {
-          "en": "Set capacity control mode",
-          "de": "Kapazitätssteuerungsmodus setzen",
-          "nl": "Modus capaciteitsregeling instellen"
+          "en": "Set peak shaving mode",
+          "de": "Lastspitzenkappung setzen",
+          "nl": "Piekafvlakking instellen"
         },
         "titleFormatted": {
-          "en": "Set capacity control mode to [[mode]]",
-          "de": "Kapazitätssteuerungsmodus auf [[mode]] setzen",
-          "nl": "Modus capaciteitsregeling instellen op [[mode]]"
+          "en": "Set peak shaving to [[mode]]",
+          "de": "Lastspitzenkappung auf [[mode]] setzen",
+          "nl": "Piekafvlakking instellen op [[mode]]"
         },
         "hint": {
-          "en": "Sets peak shaving (register 47954): off, active power limit, or apparent power limit (several inverters only). The limits per time period come from the FusionSolar app; the charge kept in reserve for it is set with \"Set capacity control peak-shaving SoC\" (register 47955).",
-          "de": "Setzt die Lastspitzenkappung (Register 47954): aus, Wirkleistungsbegrenzung oder Scheinleistungsbegrenzung (nur mit mehreren Wechselrichtern). Die Grenzen pro Zeitraum kommen aus der FusionSolar-App; den dafür zurückgehaltenen Ladezustand setzt „Kapazitätssteuerung Lastspitzen-SoC setzen“ (Register 47955).",
-          "nl": "Stelt piekafvlakking in (register 47954): uit, begrenzing werkzaam vermogen of begrenzing schijnbaar vermogen (alleen bij meerdere omvormers). De grenzen per periode komen uit de FusionSolar-app; de laadtoestand die daarvoor in reserve blijft, stel je in met „SoC voor piekafvlakking instellen” (register 47955)."
+          "en": "Sets peak shaving (register 47954; \"Peak Shaving\" in FusionSolar): off, active power limit, or apparent power limit (several inverters only). The limits per time period come from the FusionSolar app; the charge kept in reserve for it is set with \"Set backup SoC for peak shaving\" (register 47955). The card is done once the battery has taken the value, and the device setting follows at once; if the battery refuses it, the card fails with the reason.",
+          "de": "Setzt die Lastspitzenkappung (Register 47954; in FusionSolar „Peak Shaving“): aus, Wirkleistungsbegrenzung oder Scheinleistungsbegrenzung (nur mit mehreren Wechselrichtern). Die Grenzen pro Zeitraum kommen aus der FusionSolar-App; den dafür zurückgehaltenen Ladezustand setzt „Reserve-SoC für Lastspitzenkappung setzen“ (Register 47955). Die Karte ist erst fertig, wenn die Batterie den Wert übernommen hat, und die Geräteeinstellung folgt sofort; lehnt die Batterie ab, schlägt die Karte mit dem Grund fehl.",
+          "nl": "Stelt piekafvlakking in (register 47954; in FusionSolar „Peak Shaving”): uit, begrenzing werkzaam vermogen of begrenzing schijnbaar vermogen (alleen bij meerdere omvormers). De grenzen per periode komen uit de FusionSolar-app; de laadtoestand die daarvoor in reserve blijft, stel je in met „Reserve-SoC voor piekafvlakking instellen” (register 47955). De kaart is pas klaar als de batterij de waarde heeft overgenomen, en de apparaatinstelling volgt meteen; weigert de batterij, dan mislukt de kaart met de reden."
         },
         "args": [
           {
@@ -13826,19 +13826,19 @@
       {
         "id": "luna2000_set_capacity_control_soc",
         "title": {
-          "en": "Set capacity control peak-shaving SoC",
-          "de": "Kapazitätssteuerung Lastspitzen-SoC setzen",
-          "nl": "SoC voor piekafvlakking instellen"
+          "en": "Set backup SoC for peak shaving",
+          "de": "Reserve-SoC für Lastspitzenkappung setzen",
+          "nl": "Reserve-SoC voor piekafvlakking instellen"
         },
         "titleFormatted": {
-          "en": "Set capacity control peak-shaving SoC to [[target_soc]] %",
-          "de": "Kapazitätssteuerung Lastspitzen-SoC auf [[target_soc]] % setzen",
-          "nl": "SoC voor piekafvlakking instellen op [[target_soc]] %"
+          "en": "Set backup SoC for peak shaving to [[target_soc]] %",
+          "de": "Reserve-SoC für Lastspitzenkappung auf [[target_soc]] % setzen",
+          "nl": "Reserve-SoC voor piekafvlakking instellen op [[target_soc]] %"
         },
         "hint": {
-          "en": "Sets the charge the battery keeps in reserve for peak shaving (register 47955). Takes effect while peak shaving is on (register 47954).",
-          "de": "Setzt den Ladezustand, den die Batterie für die Lastspitzenkappung zurückhält (Register 47955). Wirkt, solange die Lastspitzenkappung eingeschaltet ist (Register 47954).",
-          "nl": "Stelt de laadtoestand in die de batterij in reserve houdt voor piekafvlakking (register 47955). Werkt zolang piekafvlakking aan staat (register 47954)."
+          "en": "Sets the charge the battery keeps in reserve for peak shaving (register 47955; \"Backup power SOC for peak shaving\" in FusionSolar). Takes effect while peak shaving is on (register 47954). The card is done once the battery has taken the value, and the device setting follows at once; if the battery refuses it, the card fails with the reason.",
+          "de": "Setzt den Ladezustand, den die Batterie für die Lastspitzenkappung zurückhält (Register 47955; in FusionSolar „Backup power SOC for peak shaving“). Wirkt, solange die Lastspitzenkappung eingeschaltet ist (Register 47954). Die Karte ist erst fertig, wenn die Batterie den Wert übernommen hat, und die Geräteeinstellung folgt sofort; lehnt die Batterie ab, schlägt die Karte mit dem Grund fehl.",
+          "nl": "Stelt de laadtoestand in die de batterij in reserve houdt voor piekafvlakking (register 47955; in FusionSolar „Backup power SOC for peak shaving”). Werkt zolang piekafvlakking aan staat (register 47954). De kaart is pas klaar als de batterij de waarde heeft overgenomen, en de apparaatinstelling volgt meteen; weigert de batterij, dan mislukt de kaart met de reden."
         },
         "args": [
           {

@@ -1000,36 +1000,44 @@ class LUNA2000ModbusDevice extends Device {
         await device._switchToOffgrid();
       };
 
+      // Peak shaving: the mode (47954) and the charge kept in reserve for it (47955).
+      // Awaited since 1.3.22. Both fired and forgot, so a value the battery refused reached the
+      // log only and the flow read "done" — a forum user changed them by flow and saw nothing
+      // happen in FusionSolar, with no way to tell from Homey whether the battery took them.
+      // The device setting follows at once, as it does for the max charge and discharge power.
+      const peakShavingWrite = async (label, reg, raw, settingId, settingValue) => {
+        self.log(`${label} → reg ${reg} = ${raw}`);
+        self._writeInProgress = true;
+        try {
+          await writeModbusRegister(host(), port(), unitId(), reg, raw);
+          self.log(`${label} written`);
+        } catch (err) {
+          self.error(`${label} failed:`, err.message);
+          throw new Error(`${label} failed (register ${reg}): ${err.message}`);
+        } finally {
+          self._writeInProgress = false;
+        }
+        if (String(self.getSetting(settingId)) === String(settingValue)) return;
+        self._updatingSettingFromModbus = true;
+        try {
+          await self.setSettings({ [settingId]: settingValue });
+        } catch (err) {
+          self.log(`setSettings(${settingId}) failed:`, err.message);
+        } finally {
+          self._updatingSettingFromModbus = false;
+        }
+      };
+
       cards['luna2000_set_capacity_control_mode'] = ({ device, mode }) => {
         const value = parseInt(mode, 10);
-        self.log(`Set capacity control mode: ${value} (reg 47954)`);
-        self._writeInProgress = true;
-        (async () => {
-          try {
-            await writeModbusRegister(host(), port(), unitId(), 47954, value);
-            self.log('Capacity control mode written');
-          } catch (err) {
-            self.error('Set capacity control mode failed:', err.message);
-          } finally {
-            self._writeInProgress = false;
-          }
-        })();
+        return peakShavingWrite(`Set peak shaving mode: ${value}`, 47954, value, 'mode_capacity_control', String(value));
       };
 
       cards['luna2000_set_capacity_control_soc'] = ({ device, target_soc }) => {
-        const socRaw = Math.round(Math.max(0, Math.min(100, target_soc)) * 10);
-        self.log(`Set capacity control peak-shaving SoC: ${target_soc}% (raw ${socRaw}, reg 47955)`);
-        self._writeInProgress = true;
-        (async () => {
-          try {
-            await writeModbusRegister(host(), port(), unitId(), 47955, socRaw);
-            self.log('Capacity control SoC written');
-          } catch (err) {
-            self.error('Set capacity control SoC failed:', err.message);
-          } finally {
-            self._writeInProgress = false;
-          }
-        })();
+        // Whole percent, as the card and the setting (step 1) take it — Homey would round the
+        // setting anyway, and the next read-back would then differ from what was written.
+        const soc = Math.round(Math.max(0, Math.min(100, Number(target_soc))));
+        return peakShavingWrite(`Set backup SoC for peak shaving: ${soc}%`, 47955, Math.round(soc * 10), 'capacity_control_soc', soc);
       };
       return cards;
     };
