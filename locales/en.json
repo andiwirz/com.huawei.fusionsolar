@@ -92,6 +92,12 @@
       "tooMany": "{{count}} windows — the battery holds at most {{max}}.",
       "writeFailed": "The windows could not be written ({{error}}). The battery keeps its previous ones."
     },
+    "peak": {
+      "badPower": "The maximum peak power must be a number of kW, 0 or more.",
+      "readFailed": "The peak shaving windows could not be read from the battery ({{error}}). Nothing was written.",
+      "noWindows": "The battery holds no peak shaving windows. Set them in the FusionSolar app first (Peak Shaving → Maximum peak power setting); this card changes their limit.",
+      "writeFailed": "The maximum peak power could not be written ({{error}}). The battery keeps its previous limit."
+    },
     "zeroExport": {
       "notReadYet": "The feed-in mode has not been read from the inverter yet, so nothing was written. Please try again in a minute.",
       "noEarlierState": "Zero export was not switched on by this app, so the feed-in mode before it is unknown. Nothing was written: set the feed-in mode in the inverter's device settings, under \"Feed-in Power Control\"."

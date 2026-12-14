@@ -104,7 +104,9 @@ test('no windows show "—", a block that does not decode and one that did not a
   assert.deepStrictEqual(d.settingWrites, [{ peak_power_periods: '—' }]);
 });
 
-test('the block is read on its own every fifth poll, and nothing writes it', () => {
+// Since 1.3.24 the card "Set maximum peak power" writes 47956 — the one writer. Saving the
+// settings still never does: the field is a label.
+test('the block is read on its own every fifth poll, and only the card writes it', () => {
   const R = require(path.join(ROOT, 'lib', 'modbus-registers.js'));
   assert.deepStrictEqual(R.LUNA2000_PEAK_REGISTERS.storageCapacityControlPeriods.slice(0, 3), [47956, 64, 'WORDS']);
   assert.ok(!Object.values(R.CONTROL_REGISTERS).some((x) => x[0] === 47956));
@@ -112,7 +114,10 @@ test('the block is read on its own every fifth poll, and nothing writes it', () 
   const fetch = src.slice(src.indexOf('async _fetchControl('), src.indexOf('async _applyControl('));
   assert.match(fetch, /readModbusRegisters\(address, port, modbusId, LUNA2000_PEAK_REGISTERS, \(\) => this\._writeInProgress\)/);
   assert.match(fetch, /_applyPeakPeriods\(p\.storageCapacityControlPeriods\)/);
-  assert.doesNotMatch(src, /write\w*\([^)]*47956/, 'something writes 47956');
+  const writers = src.match(/write\w*\([^)]*47956/g) || [];
+  assert.strictEqual(writers.length, 1, writers.join('\n'));
+  const card = src.slice(src.indexOf('async _setPeakPowerFromFlow('), src.indexOf('async onUninit('));
+  assert.match(card, /writeModbusRegisters\(host, port, unit, 47956, out\)/);
   assert.doesNotMatch(src, /peak_power_periods[^\n]*changedKeys|changedKeys[^\n]*peak_power_periods/);
 });
 

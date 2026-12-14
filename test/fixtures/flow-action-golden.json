@@ -1209,6 +1209,26 @@
    }
   ]
  ],
+ "luna2000_modbus luna2000_set_peak_power {\"power\":370}": [
+  [
+   "read",
+   "192.0.2.1",
+   502,
+   1,
+   [
+    47956
+   ]
+  ],
+  [
+   "error",
+   "A",
+   "Set maximum peak power: read failed: register 47956 not answered"
+  ],
+  [
+   "refused",
+   "The peak shaving windows could not be read from the battery (register 47956 not answered). Nothing was written."
+  ]
+ ],
  "luna2000_emma_modbus luna2000_emma_set_working_mode {\"mode\":\"2\"}": [
   [
    "note",

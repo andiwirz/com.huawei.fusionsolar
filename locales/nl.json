@@ -92,6 +92,12 @@
       "tooMany": "{{count}} vensters – de batterij bevat er hoogstens {{max}}.",
       "writeFailed": "De vensters konden niet worden geschreven ({{error}}). De batterij houdt haar vorige."
     },
+    "peak": {
+      "badPower": "Het maximale piekvermogen moet een getal in kW zijn, 0 of meer.",
+      "readFailed": "De vensters voor piekafvlakking konden niet uit de batterij worden gelezen ({{error}}). Er is niets geschreven.",
+      "noWindows": "De batterij heeft geen vensters voor piekafvlakking. Stel ze eerst in de FusionSolar-app in (Peak Shaving → Maximum peak power setting); deze kaart wijzigt hun grens.",
+      "writeFailed": "Het maximale piekvermogen kon niet worden geschreven ({{error}}). De batterij houdt haar vorige grens."
+    },
     "zeroExport": {
       "notReadYet": "De terugleveringsmodus is nog niet van de omvormer gelezen, daarom is er niets geschreven. Probeer het over een minuut opnieuw.",
       "noEarlierState": "Nul-teruglevering is niet door deze app ingeschakeld, dus de terugleveringsmodus daarvoor is onbekend. Er is niets geschreven: stel de terugleveringsmodus in bij de apparaatinstellingen van de omvormer, onder „Begrenzing terugleververmogen”."

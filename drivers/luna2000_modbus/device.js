@@ -434,10 +434,10 @@ class LUNA2000ModbusDevice extends Device {
   }
 
   /**
-   * Show the peak shaving windows the battery holds. Read only: the layout of 47956 comes
-   * from a library and was not checked on a battery, so nothing writes it — the raw words go
-   * to the log with every change, to check the text against FusionSolar. A block that did
-   * not arrive, or one that does not decode, changes nothing.
+   * Show the peak shaving windows the battery holds. The setting is a label — read only; the
+   * card "Set maximum peak power" (1.3.24) changes the limit, the windows themselves are set in
+   * FusionSolar. The raw words go to the log with every change. A block that did not arrive,
+   * or one that does not decode, changes nothing.
    */
   async _applyPeakPeriods(words) {
     if (!Array.isArray(words)) return;
@@ -457,6 +457,59 @@ class LUNA2000ModbusDevice extends Device {
     const shown = text || '—';
     if ((this.getSetting('peak_power_periods') || '') === shown) return;
     await applySettingSync(this, { peak_power_periods: shown });
+  }
+
+  /**
+   * The card "Set maximum peak power" (1.3.24, asked for in the forum): every window's limit
+   * to `kw`, times and days untouched. The block is read fresh rather than taken from the last
+   * poll, which may be five polls old — a window changed in FusionSolar since would otherwise
+   * be written back over. Only the power bytes change (peak.withPower). Awaited like the other
+   * peak shaving cards: a refused write fails the flow with the reason, and the setting shows
+   * the new limit at once.
+   */
+  async _setPeakPowerFromFlow(kw) {
+    const watts = Math.round(Number(kw) * 1000);
+    if (!Number.isFinite(watts) || watts < 0) throw new Error(this.homey.__('modbus.peak.badPower'));
+    const host = this.getSetting('address');
+    const port = parseInt(this.getSetting('port'), 10) || 502;
+    const unit = parseIntSafe(this.getSetting('modbus_id'), 1);
+    let words;
+    try {
+      words = (await readModbusRegisters(host, port, unit, LUNA2000_PEAK_REGISTERS)).storageCapacityControlPeriods;
+      if (!Array.isArray(words)) throw new Error('register 47956 not answered');
+    } catch (err) {
+      this.error('Set maximum peak power: read failed:', err.message);
+      throw new Error(this.homey.__('modbus.peak.readFailed').replace('{{error}}', err.message));
+    }
+    let periods;
+    try {
+      periods = peak.decode(words);
+    } catch (err) {
+      this.error('Set maximum peak power: windows not understood:', err.message, 'raw:', peak.hex(words));
+      throw new Error(this.homey.__('modbus.peak.readFailed').replace('{{error}}', err.message));
+    }
+    if (!periods.length) throw new Error(this.homey.__('modbus.peak.noWindows'));
+    const out = peak.withPower(words, watts);
+    if (periods.every((x) => x.powerW === watts)) {
+      this.log(`Maximum peak power already ${watts} W, nothing written`);
+      await this._applyPeakPeriods(words);
+      return;
+    }
+    this.log(`Write start  [peak power → reg 47956] ${watts} W for ${periods.length} window(s)`);
+    this._writeInProgress = true;
+    try {
+      await writeModbusRegisters(host, port, unit, 47956, out);
+    } catch (err) {
+      this.error('Set maximum peak power failed:', err.message);
+      record(this, 'failed', 'peak_power_periods', `Write failed [peak power]: ${err.message}`);
+      throw new Error(this.homey.__('modbus.peak.writeFailed').replace('{{error}}', err.message));
+    } finally {
+      this._writeInProgress = false;
+    }
+    this.log('Write OK     [peak power → reg 47956]');
+    await this._applyPeakPeriods(out);
+    // Read back with the next poll rather than up to five polls later.
+    this._controlPollCounter = 4;
   }
 
   async onUninit() {
@@ -1067,6 +1120,9 @@ class LUNA2000ModbusDevice extends Device {
         const soc = Math.round(Math.max(0, Math.min(100, Number(target_soc))));
         return peakShavingWrite(`Set backup SoC for peak shaving: ${soc}%`, 47955, Math.round(soc * 10), 'capacity_control_soc', soc);
       };
+
+      // The limit of the peak shaving windows (47956), times and days left as they are (1.3.24).
+      cards['luna2000_set_peak_power'] = ({ device, power }) => self._setPeakPowerFromFlow(power);
       return cards;
     };
     for (const id of Object.keys(build(this))) {

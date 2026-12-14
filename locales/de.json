@@ -92,6 +92,12 @@
       "tooMany": "{{count}} Fenster – die Batterie fasst höchstens {{max}}.",
       "writeFailed": "Die Fenster konnten nicht geschrieben werden ({{error}}). Die Batterie behält ihre bisherigen."
     },
+    "peak": {
+      "badPower": "Die maximale Spitzenleistung muss eine Zahl in kW sein, 0 oder mehr.",
+      "readFailed": "Die Fenster der Lastspitzenkappung konnten nicht aus der Batterie gelesen werden ({{error}}). Es wurde nichts geschrieben.",
+      "noWindows": "In der Batterie stehen keine Fenster für die Lastspitzenkappung. Zuerst in der FusionSolar-App setzen (Peak Shaving → Maximum peak power setting); diese Karte ändert ihre Grenze.",
+      "writeFailed": "Die maximale Spitzenleistung konnte nicht geschrieben werden ({{error}}). Die Batterie behält ihre bisherige Grenze."
+    },
     "zeroExport": {
       "notReadYet": "Der Einspeisemodus wurde noch nicht vom Wechselrichter gelesen, deshalb wurde nichts geschrieben. Bitte in einer Minute nochmals versuchen.",
       "noEarlierState": "Die Nulleinspeisung wurde nicht von dieser App eingeschaltet, der Einspeisemodus davor ist deshalb unbekannt. Es wurde nichts geschrieben: den Einspeisemodus in den Geräteeinstellungen des Wechselrichters unter „Einspeiseleistungs-Begrenzung“ setzen."

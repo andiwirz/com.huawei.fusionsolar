@@ -45,7 +45,13 @@ Module._load = function (request, parent, isMain) {
   if (request === 'homey') return { Device: class {} };
   if (request === '../../lib/modbus-client') {
     const real = origLoad.call(this, request, parent, isMain);
-    return { ...real, writeModbusRegister: writer('reg'), writeModbusU32: writer('u32') };
+    // Block reads and writes too since 1.3.24: "Set maximum peak power" reads the windows
+    // before it writes them, and an unmocked read went out on the network and timed out.
+    // The read answers nothing, so the card stops there — deterministically.
+    return {
+      ...real, writeModbusRegister: writer('reg'), writeModbusU32: writer('u32'), writeModbusRegisters: writer('regs'),
+      readModbusRegisters: async (host, port, unit, map) => { events.push(['read', host, port, unit, Object.values(map).map((d) => d[0])]); return {}; },
+    };
   }
   return origLoad.call(this, request, parent, isMain);
 };
@@ -188,6 +194,7 @@ async function recordAll({ twoDevices }) {
 const asB = (evts) => JSON.parse(JSON.stringify(evts)
   .replace(/"192\.0\.2\.1"/g, '"192.0.2.2"')
   .replace(/\["write","(reg|u32)","192\.0\.2\.2",502,1,/g, '["write","$1","192.0.2.2",502,2,')
+  .replace(/\["read","192\.0\.2\.2",502,1,/g, '["read","192.0.2.2",502,2,')
   .replace(/,"A",/g, ',"B",')
   .replace(/^\[\["refused"/, '[["refused"')
   .replace(/"A: /g, '"B: '));
@@ -230,5 +237,5 @@ test('a card registered by device A and run for device B acts on B, and only on 
 
 test('every Modbus action card of the three drivers was exercised', () => {
   const n = DRIVERS.reduce((sum, d) => sum + cardsFor(d).length, 0);
-  assert.strictEqual(n, 13 + 28 + 3); // LUNA2000 +1: the stop card (1.2.303), +1: Time of Use windows (1.3.15)
+  assert.strictEqual(n, 13 + 29 + 3); // LUNA2000 +1: the stop card (1.2.303), +1: Time of Use windows (1.3.15), +1: maximum peak power (1.3.24)
 });
