@@ -38,7 +38,8 @@ test('the LUNA2000 settings come in these groups, in this order', () => {
     ['Charge and discharge power', ['max_charge_power', 'max_discharge_power']],
     ['Charging from the grid', ['charge_from_grid', 'max_grid_charge_power', 'max_grid_charge_ceiling', 'grid_charge_cutoff_soc']],
     ['State of charge limits', ['charging_cutoff_capacity', 'discharge_cutoff_capacity', 'backup_power_soc']],
-    ['Peak shaving', ['mode_capacity_control', 'capacity_control_soc']],
+    // peak_power_periods since 1.3.23: the windows with their limits, read only
+    ['Peak shaving', ['mode_capacity_control', 'capacity_control_soc', 'peak_power_periods']],
     ['Notifications', ['enable_timeline_notifications']],
   ]);
 });

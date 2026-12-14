@@ -1,4 +1,9 @@
 {
+  "1.3.23": {
+    "en": "Battery (Modbus): the device settings show the peak shaving windows the battery holds, under \"Maximum peak power\" — as \"Maximum peak power setting\" in FusionSolar, e.g. 08:00-22:00/1234567/5 kW. Shown only; the windows are still changed in the FusionSolar app.",
+    "de": "Batterie (Modbus): Die Geräteeinstellungen zeigen unter „Maximale Spitzenleistung“ die Fenster der Lastspitzenkappung, die in der Batterie stehen — wie „Maximum peak power setting“ in FusionSolar, z. B. 08:00-22:00/1234567/5 kW. Nur zur Anzeige; geändert werden die Fenster weiterhin in der FusionSolar-App.",
+    "nl": "Batterij (Modbus): de apparaatinstellingen tonen onder \"Maximaal piekvermogen\" de vensters voor piekafvlakking die in de batterij staan — zoals \"Maximum peak power setting\" in FusionSolar, bijv. 08:00-22:00/1234567/5 kW. Alleen ter weergave; de vensters worden nog steeds in de FusionSolar-app gewijzigd."
+  },
   "1.3.22": {
     "en": "Battery (Modbus): the peak shaving cards are now called \"Set peak shaving mode\" and \"Set backup SoC for peak shaving\", like the fields in FusionSolar and the device settings. Both wait for the battery: if it refuses the value, the flow fails with the reason instead of reporting success, and the device setting shows the new value at once.",
     "de": "Batterie (Modbus): Die Karten zur Lastspitzenkappung heissen jetzt „Lastspitzenkappung setzen“ und „Reserve-SoC für Lastspitzenkappung setzen“, wie die Felder in FusionSolar und in den Geräteeinstellungen. Beide warten auf die Batterie: Lehnt sie den Wert ab, schlägt der Flow mit dem Grund fehl, statt Erfolg zu melden, und die Geräteeinstellung zeigt den neuen Wert sofort.",

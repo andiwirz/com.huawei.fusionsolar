@@ -965,7 +965,7 @@ sits in a group, the way the inverter's do:
 | Charge and discharge power | Max charge power (W) · Max discharge power (W) |
 | Charging from the grid | Charge battery from grid · Grid charge power (W) · Grid charge power limit (W) · Grid charge cutoff SoC (%) |
 | State of charge limits | Charging cutoff capacity (%) · Discharge cutoff capacity (%) · Backup power SoC (%) |
-| Peak shaving | Peak shaving mode · Backup SoC for peak shaving (%) — the limits per time period are set in the FusionSolar app |
+| Peak shaving | Peak shaving mode · Backup SoC for peak shaving (%) · Maximum peak power — the windows with their power limits (register 47956, "Maximum peak power setting" in FusionSolar), shown read-only as start-end/days/limit, e.g. `08:00-22:00/1234567/5 kW`; they are set in the FusionSolar app |
 | Notifications | Timeline notifications |
 
 The power settings the app takes over from the battery — max charge and discharge power, grid

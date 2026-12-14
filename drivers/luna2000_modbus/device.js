@@ -7,6 +7,7 @@ const {
   BATTERY_MODULE_REGISTERS,
   CONTROL_REGISTERS,
   LUNA2000_TOU_REGISTERS,
+  LUNA2000_PEAK_REGISTERS,
   isBatteryDataValid,
   isBatteryAbsent,
 } = require('../../lib/modbus-registers');
@@ -15,6 +16,7 @@ const { pendingModeWrites, syncModeSettings, applyModeWrites } = require('../../
 const { logPollOk, logPollError } = require('../../lib/poll-log');
 const { keepLast } = require('../../lib/capability-order');
 const tou = require('../../lib/tou-periods');
+const peak = require('../../lib/peak-periods');
 
 // Shown last on the tile, below everything added later (lib/capability-order.js).
 const VERSION_CAPABILITIES = ['luna2000_unit1_software_version', 'luna2000_unit2_software_version'];
@@ -429,6 +431,32 @@ class LUNA2000ModbusDevice extends Device {
     this._touSeen = true;
     if ((this.getSetting('tou_periods') || '') === text) return;
     await applySettingSync(this, { tou_periods: text });
+  }
+
+  /**
+   * Show the peak shaving windows the battery holds. Read only: the layout of 47956 comes
+   * from a library and was not checked on a battery, so nothing writes it — the raw words go
+   * to the log with every change, to check the text against FusionSolar. A block that did
+   * not arrive, or one that does not decode, changes nothing.
+   */
+  async _applyPeakPeriods(words) {
+    if (!Array.isArray(words)) return;
+    this._peakSkipReason = null;
+    let text;
+    try {
+      text = peak.format(peak.decode(words));
+    } catch (err) {
+      if (this._peakRaw !== peak.hex(words)) this.log(`Peak power windows not understood (${err.message}), raw: ${peak.hex(words)}`);
+      this._peakRaw = peak.hex(words);
+      return;
+    }
+    const raw = peak.hex(words);
+    if (this._peakRaw !== raw) this.log(`Peak power windows read: ${text || 'none'} — raw: ${raw}`);
+    this._peakRaw = raw;
+    // Empty when the battery holds none: a label showing nothing reads as "not loaded".
+    const shown = text || '—';
+    if ((this.getSetting('peak_power_periods') || '') === shown) return;
+    await applySettingSync(this, { peak_power_periods: shown });
   }
 
   async onUninit() {
@@ -1397,6 +1425,17 @@ class LUNA2000ModbusDevice extends Device {
       await this._applyTou(t.storageTouPeriods);
     } catch (err) {
       this.log('TOU window read skipped:', err.message);
+    }
+
+    // The peak shaving windows, 64 words at 47956, likewise on their own. Read only (1.3.23).
+    // A battery without peak shaving refuses them every time, so the skip is logged once per
+    // reason rather than every fifth poll.
+    try {
+      const p = await readModbusRegisters(address, port, modbusId, LUNA2000_PEAK_REGISTERS, () => this._writeInProgress);
+      await this._applyPeakPeriods(p.storageCapacityControlPeriods);
+    } catch (err) {
+      if (this._peakSkipReason !== err.message) this.log('Peak power window read skipped:', err.message);
+      this._peakSkipReason = err.message;
     }
 
     // Battery module count — read once at startup, then locked permanently.
