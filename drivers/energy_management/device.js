@@ -999,30 +999,34 @@ class EmsDevice extends Device {
     const simpleMode   = active.mode;
     const stTextActive = active.text;
 
-    if (!chargers.length && !simpleDevicesAll.length) {
-      await this._setMode(MODES.NOT_CONFIGURED, 'Konfiguriere EMS in App Settings');
-    } else if (!chargers.length && simpleDevicesAll.length) {
+    // Which chargers the EMS actually steers. A charger switched to "EMS does not control
+    // it" is skipped by _evaluateEvChargers before it proposes a mode, so it cannot be the
+    // one that owns the mode either. Until 1.3.25 these branches counted every configured
+    // charger: with one charger out of EMS control and no other devices, no branch and no
+    // evaluation proposed anything, and the tile kept whatever it said last — "disabled",
+    // from a moment the EMS was off, while the battery price control ran underneath it
+    // (forum, 2026-12-15).
+    const controlled    = chargers.filter((c) => c.enabled !== false);
+    const pricedBattery = (cfg.battery_devices || []).some((d) => d.price_charge_enabled);
+
+    if (!controlled.length && !simpleDevicesAll.length) {
+      if (!chargers.length && !pricedBattery) {
+        await this._setMode(MODES.NOT_CONFIGURED, 'Konfiguriere EMS in App Settings');
+      } else {
+        // Configured — a charger it leaves alone, or a battery it prices — just nothing
+        // it switches. Say what the battery does.
+        const s = this._idleStatus(cfg, battery, socStr, { nothingToSwitch: true });
+        await this._setMode(s.mode, s.text);
+      }
+    } else if (!controlled.length) {
       if (activeCount) {
         await this._setMode(simpleMode, stTextActive);
       } else {
         // Show battery-aware status when no device is active
-        const { minSoc: _minSoc, minSocLow: _minSocLow, hasLowZone: _hasLow,
-                batReserve: _batRes, batHardStop: _batHard } = this._batteryZones(cfg, battery);
-        let stTextHolding, holdMode;
-        if (_batHard) {
-          const limit      = _hasLow ? _minSocLow : _minSoc;
-          stTextHolding    = `${Math.round(battery.soc)}% < ${limit}%`;
-          holdMode         = MODES.BATTERY_PRIORITY;
-        } else if (_batRes) {
-          stTextHolding    = `Reserve · kein Überschuss${socStr}`;
-          holdMode         = MODES.BATTERY_PRIORITY;
-        } else {
-          stTextHolding    = `kein Überschuss${socStr}`;
-          holdMode         = MODES.HOLDING;
-        }
-        await this._setMode(holdMode, stTextHolding);
+        const s = this._idleStatus(cfg, battery, socStr);
+        await this._setMode(s.mode, s.text);
       }
-    } else if (chargers.length && activeCount) {
+    } else if (activeCount) {
       // A charger is configured AND simple devices run. Check the mode proposed by
       // THIS tick (the buffered one), not the capability — that still holds the
       // previous tick's result, which made the mode alternate on every tick.
@@ -1038,6 +1042,47 @@ class EmsDevice extends Device {
         await this._setMode(MODES.SOLAR_MULTI, `EV, ${stTextActive}`);
       }
     }
+    // Every tick of a switched-on EMS ends with a mode. Nothing above should leave it
+    // unset any more, but if a path ever does, the tile says what the battery does instead
+    // of standing on a value from another time.
+    if (!this._tickMode) {
+      const s = this._idleStatus(cfg, battery, socStr);
+      await this._setMode(s.mode, s.text);
+    }
+  }
+
+  /**
+   * The status when nothing the EMS switches is running (1.3.25): the battery's limits
+   * first, as before, then what the battery price control is doing with it. Modes only
+   * from the ones the tile already knows, so no flow on ems_mode_changed meets a new value. A battery
+   * held for the expensive hours read "kein Überschuss" — or nothing at all.
+   * The texts are German like every EMS status text (see README, Languages).
+   */
+  _idleStatus(cfg, battery, socStr, { nothingToSwitch = false } = {}) {
+    // The SOC zones say when surplus devices must wait for the battery. With nothing to
+    // switch they hold nothing back, and "40% < 80%" would only read like a fault.
+    if (!nothingToSwitch) {
+      const z = this._batteryZones(cfg, battery);
+      if (z.batHardStop) {
+        return { mode: MODES.BATTERY_PRIORITY, text: `${Math.round(battery.soc)}% < ${z.hasLowZone ? z.minSocLow : z.minSoc}%` };
+      }
+      if (z.batReserve) return { mode: MODES.BATTERY_PRIORITY, text: `Reserve · kein Überschuss${socStr}` };
+    }
+    const price = this._batteryPriceState(cfg);
+    if (price === 'charge') return { mode: MODES.BATTERY_PRIORITY, text: `Batterie lädt aus dem Netz (günstige Stunden)${socStr}` };
+    if (price === 'hold')   return { mode: MODES.HOLDING, text: `Batterie hält für teure Stunden${socStr}` };
+    // Only where nothing could use a surplus: with devices, "kein Überschuss" says more. Not
+    // IDLE — the settings page names that mode "no EV connected".
+    if (price === 'normal' && nothingToSwitch) return { mode: MODES.HOLDING, text: `Batterie normal${socStr}` };
+    return { mode: MODES.HOLDING, text: `kein Überschuss${socStr}` };
+  }
+
+  /** What the price control does with the batteries it prices: charge beats hold beats normal; null when none is priced or none decided yet. */
+  _batteryPriceState(cfg) {
+    const ids = (cfg.battery_devices || []).filter((d) => d.price_charge_enabled).map((d) => d.id);
+    const modes = ids.map((id) => this._batteryStates.get(id)?.priceMode).filter(Boolean);
+    for (const m of ['charge', 'hold', 'normal']) if (modes.includes(m)) return m;
+    return null;
   }
 
   // ─── Device reads ──────────────────────────────────────────────────────────

@@ -702,6 +702,8 @@ A local orchestration device (Homey class `other`) that decides, on a configurab
 
 `idle` · `disabled` · `not_configured` · `error` · `holding` · `battery_priority` · `solar_ev` · `offpeak_ev` · `lowtariff_ev` (dual low/high tariff) · `price_ev` (price-optimised) · `instant_ev` · `solar_hp` (heat pump) · `solar_boiler` · `solar_pool` · `solar_dehumidifier` · `solar_aircon` (air conditioner) · `solar_multi` (several device types at once)
 
+When nothing the EMS switches is running, the mode says what the battery does: `holding` with "Batterie hält für teure Stunden" while the battery price control keeps its charge for the expensive hours, `battery_priority` with "Batterie lädt aus dem Netz" while it charges from the grid. A battery with price control counts as configured on its own, and so does a charger with *EMS control* switched off — `not_configured` means there is nothing at all for the EMS to steer.
+
 #### Controlled loads
 
 | Load               | Behaviour                                                                                     |
