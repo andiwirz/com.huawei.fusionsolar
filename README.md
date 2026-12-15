@@ -702,7 +702,7 @@ A local orchestration device (Homey class `other`) that decides, on a configurab
 
 `idle` · `disabled` · `not_configured` · `error` · `holding` · `battery_priority` · `solar_ev` · `offpeak_ev` · `lowtariff_ev` (dual low/high tariff) · `price_ev` (price-optimised) · `instant_ev` · `solar_hp` (heat pump) · `solar_boiler` · `solar_pool` · `solar_dehumidifier` · `solar_aircon` (air conditioner) · `solar_multi` (several device types at once)
 
-When nothing the EMS switches is running, the mode says what the battery does: `holding` with "Batterie hält für teure Stunden" while the battery price control keeps its charge for the expensive hours, `battery_priority` with "Batterie lädt aus dem Netz" while it charges from the grid. A battery with price control counts as configured on its own, and so does a charger with *EMS control* switched off — `not_configured` means there is nothing at all for the EMS to steer.
+When nothing the EMS switches is running, the mode says what the battery does: `holding` with "Battery held for the expensive hours" while the battery price control keeps its charge for the expensive hours, `battery_priority` with "Battery charging from the grid" while it charges from the grid. A battery with price control counts as configured on its own, and so does a charger with *EMS control* switched off — `not_configured` means there is nothing at all for the EMS to steer.
 
 #### Controlled loads
 
@@ -1491,10 +1491,11 @@ logs itself, driver names in the device list, device setting labels, capability 
 and flow card text. Only units have no `nl` (see Scope); Homey shows them from `en`, and they are
 the same in every language.
 
-Two exceptions remain. The Energy Management's status text — what its tile and history say it
-is doing — is German in every language, and the OCPP chargers' timeline notifications are
-English. The EMS timeline notifications follow Homey's language since 1.3.20; until then they
-were German too (issue #39).
+One exception remains: the OCPP chargers' timeline notifications are English. The Energy
+Management's status text — what its tile and history say it is doing — follows Homey's language
+since 1.3.26; until then it was German in every language. History entries written before the
+update keep the language they were written in. The EMS timeline notifications follow Homey's
+language since 1.3.20 (issue #39).
 
 ### Scope
 

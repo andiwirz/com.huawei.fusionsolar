@@ -2258,5 +2258,10 @@
     "en": "Battery decisions now appear in the EMS history: full, low, forced charge, forced discharge, hold and normal mode — each with the reason. Previously they went only to the log, so a forced charge overnight left no visible trace.",
     "de": "Batterie-Entscheidungen erscheinen neu im EMS-Verlauf: voll, tief, Zwangsladung, Zwangsentladung, Halten und Normalbetrieb — jeweils mit Begründung. Bisher standen sie nur im Log, eine Zwangsladung über Nacht hinterliess also keine sichtbare Spur.",
     "nl": "Accubeslissingen verschijnen nu in de EMS-geschiedenis: vol, laag, geforceerd laden, geforceerd ontladen, vasthouden en normale modus — elk met de reden."
+  },
+  "1.3.26": {
+    "en": "Energy management: the status on the EMS tile and in its history now follows Homey's language (English, German, Dutch) — until now it was German everywhere. History entries from before the update stay as they were. If a flow compares the status text, check its wording; the EMS mode itself is unchanged.",
+    "de": "Energieverwaltung: Der Status auf der EMS-Kachel und im Verlauf folgt jetzt der Sprache von Homey (Englisch, Deutsch, Niederländisch) — bisher war er überall deutsch. Verlaufseinträge von vor dem Update bleiben, wie sie sind. Wer in einem Flow den Statustext vergleicht, sollte den Wortlaut prüfen; der EMS-Modus selbst ist unverändert.",
+    "nl": "Energiebeheer: de status op de EMS-tegel en in de geschiedenis volgt nu de taal van Homey (Engels, Duits, Nederlands) — tot nu toe was hij overal Duits. Geschiedenisregels van vóór de update blijven zoals ze waren. Vergelijkt een flow de statustekst, controleer dan de bewoording; de EMS-modus zelf is ongewijzigd."
   }
 }

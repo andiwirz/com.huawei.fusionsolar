@@ -16,6 +16,7 @@ const {
 // Object.assign, so `this` is the device instance exactly as before — no call site
 // changes. See the Object.assign block after the class definition.
 const historyMixin        = require('../../lib/ems/history');
+const { statusText } = require('../../lib/ems/statusText');
 const timingMixin         = require('../../lib/ems/timing');
 const priceMixin          = require('../../lib/ems/price');
 const exportLimitMixin    = require('../../lib/ems/exportLimit');
@@ -683,7 +684,7 @@ class EmsDevice extends Device {
         // `await this._setMode(…).catch(…)` — _setMode returns nothing, so `.catch` threw a
         // TypeError inside this catch, _flushMode never ran and the tile kept its last good
         // status: the very "dead EMS looks alive" this block exists for (review 2026-10-10).
-        this._setMode(MODES.ERROR, `Tick-Fehler: ${e.message}`);
+        this._setMode(MODES.ERROR, statusText(this.homey, 'tickError', { error: e.message }));
         await this._flushMode().catch(() => { /* the mode write itself may be what is failing */ });
       }
     } finally {
@@ -811,7 +812,7 @@ class EmsDevice extends Device {
       if (!enabled) {
         await this._setMode(MODES.DISABLED, '—');
       } else {
-        await this._setMode(MODES.ERROR, 'Kein API-Schlüssel — bitte in den Geräteeinstellungen eintragen');
+        await this._setMode(MODES.ERROR, statusText(this.homey, 'noApiKey'));
       }
       return;
     }
@@ -899,10 +900,10 @@ class EmsDevice extends Device {
       // sensor/API failure (configured but reads keep failing) so the status is honest
       // instead of always blaming the sensor.
       if (!(cfg.meter_devices || []).length) {
-        await this._setMode(MODES.NOT_CONFIGURED, 'Kein Netzzähler konfiguriert');
+        await this._setMode(MODES.NOT_CONFIGURED, statusText(this.homey, 'noGridMeter'));
       } else {
         const failSecs = Math.round((Date.now() - (this._gridSensorFailSince || Date.now())) / 1000);
-        await this._setMode(MODES.ERROR, `Netzstrom-Sensor: ${failSecs}s kein Signal — EMS wartet`);
+        await this._setMode(MODES.ERROR, statusText(this.homey, 'gridSensorSilent', { secs: failSecs }));
       }
       return;
     }
@@ -1011,7 +1012,7 @@ class EmsDevice extends Device {
 
     if (!controlled.length && !simpleDevicesAll.length) {
       if (!chargers.length && !pricedBattery) {
-        await this._setMode(MODES.NOT_CONFIGURED, 'Konfiguriere EMS in App Settings');
+        await this._setMode(MODES.NOT_CONFIGURED, statusText(this.homey, 'notConfigured'));
       } else {
         // Configured — a charger it leaves alone, or a battery it prices — just nothing
         // it switches. Say what the battery does.
@@ -1056,7 +1057,7 @@ class EmsDevice extends Device {
    * first, as before, then what the battery price control is doing with it. Modes only
    * from the ones the tile already knows, so no flow on ems_mode_changed meets a new value. A battery
    * held for the expensive hours read "kein Überschuss" — or nothing at all.
-   * The texts are German like every EMS status text (see README, Languages).
+   * The texts follow Homey's language (lib/ems/statusText.js, since 1.3.26).
    */
   _idleStatus(cfg, battery, socStr, { nothingToSwitch = false } = {}) {
     // The SOC zones say when surplus devices must wait for the battery. With nothing to
@@ -1066,15 +1067,15 @@ class EmsDevice extends Device {
       if (z.batHardStop) {
         return { mode: MODES.BATTERY_PRIORITY, text: `${Math.round(battery.soc)}% < ${z.hasLowZone ? z.minSocLow : z.minSoc}%` };
       }
-      if (z.batReserve) return { mode: MODES.BATTERY_PRIORITY, text: `Reserve · kein Überschuss${socStr}` };
+      if (z.batReserve) return { mode: MODES.BATTERY_PRIORITY, text: statusText(this.homey, 'reserveNoSurplus', { suffix: socStr }) };
     }
     const price = this._batteryPriceState(cfg);
-    if (price === 'charge') return { mode: MODES.BATTERY_PRIORITY, text: `Batterie lädt aus dem Netz (günstige Stunden)${socStr}` };
-    if (price === 'hold')   return { mode: MODES.HOLDING, text: `Batterie hält für teure Stunden${socStr}` };
+    if (price === 'charge') return { mode: MODES.BATTERY_PRIORITY, text: statusText(this.homey, 'batteryGridCharging', { suffix: socStr }) };
+    if (price === 'hold')   return { mode: MODES.HOLDING, text: statusText(this.homey, 'batteryHolding', { suffix: socStr }) };
     // Only where nothing could use a surplus: with devices, "kein Überschuss" says more. Not
     // IDLE — the settings page names that mode "no EV connected".
-    if (price === 'normal' && nothingToSwitch) return { mode: MODES.HOLDING, text: `Batterie normal${socStr}` };
-    return { mode: MODES.HOLDING, text: `kein Überschuss${socStr}` };
+    if (price === 'normal' && nothingToSwitch) return { mode: MODES.HOLDING, text: statusText(this.homey, 'batteryNormal', { suffix: socStr }) };
+    return { mode: MODES.HOLDING, text: statusText(this.homey, 'noSurplus', { suffix: socStr }) };
   }
 
   /** What the price control does with the batteries it prices: charge beats hold beats normal; null when none is priced or none decided yet. */
