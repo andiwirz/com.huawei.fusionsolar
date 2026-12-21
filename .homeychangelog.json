@@ -2263,5 +2263,10 @@
     "en": "Energy management: the status on the EMS tile and in its history now follows Homey's language (English, German, Dutch) — until now it was German everywhere. History entries from before the update stay as they were. If a flow compares the status text, check its wording; the EMS mode itself is unchanged.",
     "de": "Energieverwaltung: Der Status auf der EMS-Kachel und im Verlauf folgt jetzt der Sprache von Homey (Englisch, Deutsch, Niederländisch) — bisher war er überall deutsch. Verlaufseinträge von vor dem Update bleiben, wie sie sind. Wer in einem Flow den Statustext vergleicht, sollte den Wortlaut prüfen; der EMS-Modus selbst ist unverändert.",
     "nl": "Energiebeheer: de status op de EMS-tegel en in de geschiedenis volgt nu de taal van Homey (Engels, Duits, Nederlands) — tot nu toe was hij overal Duits. Geschiedenisregels van vóór de update blijven zoals ze waren. Vergelijkt een flow de statustekst, controleer dan de bewoording; de EMS-modus zelf is ongewijzigd."
+  },
+  "1.3.27": {
+    "en": "Battery (Modbus): the hint for \"Remote charge/discharge mode\" now covers systems with an EMMA — there \"Remote: Max Self-Consumption\" is normal, and the EMMA sets it back if it is changed. It also says how to see in the logs whether a change was refused or set back by something else.",
+    "de": "Batterie (Modbus): Der Hinweis zu „Fernsteuerungs-Modus“ berücksichtigt jetzt Anlagen mit EMMA — dort ist „Fern: Max Eigenverbrauch“ normal, und die EMMA setzt den Wert zurück, wenn man ihn ändert. Ausserdem steht dort, wie man in den Logs sieht, ob eine Änderung abgelehnt oder von jemand anderem zurückgesetzt wurde.",
+    "nl": "Batterij (Modbus): de hint bij „Aansturing op afstand” houdt nu rekening met installaties met een EMMA — daar is „Afstand: Max eigenverbruik” normaal, en de EMMA zet de waarde terug als je hem wijzigt. Er staat ook hoe je in de logs ziet of een wijziging geweigerd of door iets anders teruggezet werd."
   }
 }
