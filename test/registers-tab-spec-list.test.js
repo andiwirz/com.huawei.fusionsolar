@@ -65,7 +65,8 @@ test('a SUN2000 is handed the inverter list, and the addresses the app polls', a
     `polledAddresses has ${dev.polledAddresses.length} entries — that is the whole list or none of it`);
 
   // and every one of them must really come from a register map, not from the spec list
-  const known = new Set([...Object.values(REG.REGISTERS), ...Object.values(REG.CONTROL_REGISTERS),
+  const known = new Set([...Object.values(REG.REGISTERS), ...Object.values(REG.MPPT_ENERGY_REGISTERS),
+    ...Object.values(REG.CONTROL_REGISTERS),
     ...Object.values(REG.POWER_METER_REGISTERS)].map((d) => d[0]));
   for (const address of dev.polledAddresses) {
     assert.ok(known.has(address), `${address} is marked as polled but no register map holds it`);

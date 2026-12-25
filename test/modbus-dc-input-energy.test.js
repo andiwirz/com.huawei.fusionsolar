@@ -1,6 +1,6 @@
 'use strict';
 
-// The yield block at 32106-32119 on the SUN2000, read but not published. Run: node --test
+// The yield block at 32106-32119 on the SUN2000. Run: node --test
 //
 // The file is named after 32108 because that register is why the block was opened up; it now
 // covers all seven addresses in it.
@@ -12,10 +12,8 @@
 // the difference being battery discharge counted a second time.
 //
 // wlcrs/huawei-solar-lib declares 32108 as a lifetime kWh counter for the DC side, which
-// would be the generation figure. Its register name says "power" and its unit says kWh, so
-// this version only puts it in the table — where the Modbus settings tab lists it and can
-// read it from real hardware — and hangs nothing on it. The last test in this file is what
-// says so out loud.
+// would be the generation figure. 1.2.228 only put it in the table; since 1.3.28 it is a
+// capability of its own. The last test in this file says what is published and what is not.
 
 const test   = require('node:test');
 const assert = require('node:assert');
@@ -145,24 +143,21 @@ test('the yearly counter decodes as kWh with two decimals', async () => {
 
 // ── the scope of this version ────────────────────────────────────────────────
 
-// Deliberately pinning what was NOT done. Pointing Homey Energy at a different counter
-// changes the solar figure on every existing install at the moment of the update, which is
-// a decision to take on a measurement rather than on a reading of somebody else's library.
-// When that measurement is in and the capability lands, this test is the thing that should
-// fail first — update it then, on purpose.
-test('nothing is published from it yet, and Homey Energy still reads the AC counter', () => {
+// Published since 1.3.28 beside the AC yield, not in its place. Pointing Homey Energy at a
+// different counter changes the solar figure on every existing install at the moment of the
+// update, and that decision is still open. The rest of the block stays unpublished.
+test('32108 is published, the rest of the block is not, and Homey Energy still reads the AC counter', () => {
   const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8'));
   const driver = app.drivers.find((d) => d.id === 'sun2000_modbus');
 
   assert.strictEqual(driver.energy.meterPowerExportedCapability, 'meter_power');
   assert.ok(!driver.capabilities.includes('meter_power.pv_total'),
-    'the capability landed without this test being reconsidered');
+    'it is added when the inverter reports it, not at pairing');
 
   const src = fs.readFileSync(
     path.join(__dirname, '..', 'drivers', 'sun2000_modbus', 'device.js'), 'utf8');
+  const published = ['accumulatedYieldEnergy', 'dailyYieldEnergy', 'totalDcInputEnergy'];
   for (const [name] of BLOCK) {
-    if (name === 'accumulatedYieldEnergy' || name === 'dailyYieldEnergy') continue; // long published
-    assert.ok(!src.includes(name),
-      `the driver publishes ${name} — decide what it means before it reaches Energy`);
+    assert.strictEqual(src.includes(name), published.includes(name), name);
   }
 });

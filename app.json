@@ -1,6 +1,6 @@
 {
   "id": "com.huawei.fusionsolar",
-  "version": "1.3.27",
+  "version": "1.3.28",
   "compatibility": ">=12.13.0",
   "sdk": 3,
   "platforms": [
@@ -3727,6 +3727,30 @@
             "en": "Grid Export Energy",
             "de": "Netzeinspeisung gesamt",
             "nl": "Totale teruglevering"
+          },
+          "insights": true
+        },
+        "meter_power.pv_total": {
+          "title": {
+            "en": "Total PV yield (DC)",
+            "de": "PV-Ertrag gesamt (DC)",
+            "nl": "Totale PV-opbrengst (DC)"
+          },
+          "insights": true
+        },
+        "meter_power.mppt1": {
+          "title": {
+            "en": "MPPT 1 Energy (DC)",
+            "de": "MPPT 1 Energie (DC)",
+            "nl": "MPPT 1 Energie (DC)"
+          },
+          "insights": true
+        },
+        "meter_power.mppt2": {
+          "title": {
+            "en": "MPPT 2 Energy (DC)",
+            "de": "MPPT 2 Energie (DC)",
+            "nl": "MPPT 2 Energie (DC)"
           },
           "insights": true
         },

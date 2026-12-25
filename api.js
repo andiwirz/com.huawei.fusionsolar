@@ -21,6 +21,7 @@ const { fromPairedDevice: openapiFromPairedDevice } = require('./lib/openapi-cre
 
 const {
   REGISTERS,
+  MPPT_ENERGY_REGISTERS,
   POWER_METER_REGISTERS,
   BATTERY_REGISTERS,
   BATTERY_MODULE_REGISTERS,
@@ -179,6 +180,7 @@ const BATTERY_CONTROL_DISPLAY = _pick([
 const DRIVER_REGISTER_SETS = {
   sun2000_modbus: {
     'Inverter Data':       REGISTERS,
+    'MPPT Energy':         MPPT_ENERGY_REGISTERS,
     'Power Meter Data':    POWER_METER_REGISTERS,
     'Inverter Control':    INVERTER_CONTROL_DISPLAY,
   },

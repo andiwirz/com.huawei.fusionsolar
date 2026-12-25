@@ -24,7 +24,7 @@ const R      = require('../lib/modbus-registers');
 // The register sets each Modbus driver reads into separate objects. Mirrors the requires
 // and readModbusRegisters calls in each drivers/<id>/device.js.
 const DRIVER_SETS = {
-  sun2000_modbus:  ['REGISTERS', 'POWER_METER_REGISTERS', 'CONTROL_REGISTERS'],
+  sun2000_modbus:  ['REGISTERS', 'MPPT_ENERGY_REGISTERS', 'POWER_METER_REGISTERS', 'CONTROL_REGISTERS'],
   luna2000_modbus: ['BATTERY_REGISTERS', 'BATTERY_MODULE_REGISTERS', 'CONTROL_REGISTERS'],
   dtsu666_modbus:  ['POWER_METER_REGISTERS'],
 };

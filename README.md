@@ -263,8 +263,10 @@ Direct Modbus TCP connection to the SUN2000 inverter or SDongle.
 | Solar power                 | DC input power from PV strings (W)                        |
 | Active power                | AC output power (W)                                       |
 | Heat sink temperature       | Internal inverter temperature (°C)                        |
-| Total yield                 | Cumulative total yield (kWh)                              |
+| Total yield                 | The inverter's cumulative AC output (kWh) — includes energy from the battery |
 | Daily yield                 | Today's energy yield (kWh)                                |
+| Total PV yield (DC)         | Lifetime energy from the panels (kWh, register 32108) — only where reported |
+| MPPT 1 / 2 energy (DC)      | Lifetime energy per MPP tracker (kWh, registers 32212 / 32214) — only where reported |
 | PVn voltage                 | DC voltage per PV string (V) — one per string, up to 24    |
 | PVn current                 | DC current per PV string (A) — one per string, up to 24    |
 | Grid frequency              | Mains frequency (Hz)                                      |
@@ -282,6 +284,12 @@ Direct Modbus TCP connection to the SUN2000 inverter or SDongle.
 > card writing to the inverter, a settings check or a timeout — keeps the rows and their last
 > values (since 1.2.316). PV power that was not read is not reported as 0 W either: the last
 > value stays.
+>
+> **The DC counters** (since 1.3.28) count what the panels produced. *Total yield* is what the
+> inverter delivered on the AC side: energy charged into the battery is missing from it, and
+> energy coming back out — grid charging included — is in it. The DC rows appear with the first
+> reading above zero. The MPPT counters are read every fifth poll and count per tracker, so
+> strings sharing a tracker are summed. Homey Energy keeps reading *Total yield*.
 >
 > An inverter without a grid meter that reports the meter's power as 2147483647 W (Huawei's
 > "no value") counts as having no meter (since 1.3.17). With two inverters, the widgets took the
@@ -329,7 +337,8 @@ both sides.
 | `meter_power.daily` | Daily Energy | yes | yes | — |
 | `meter_power.inv_total` | Total Yield | — | — | yes |
 | `meter_power.inv_daily` | Daily Yield | — | — | yes |
-| `meter_power.pv_total` | Total PV Energy | — | yes | yes |
+| `meter_power.pv_total` | Total PV yield (DC) / Total PV Energy | where reported | yes | yes |
+| `meter_power.mppt1` / `meter_power.mppt2` | MPPT 1 / 2 Energy (DC) | where reported | — | — |
 | `meter_power.pv_daily` | PV Energy Today | — | yes | on first arrival |
 | `meter_power.grid_export` | Grid Export Energy / Grid Export | with DTSU666 | yes | yes |
 | `meter_power.grid_import` | Grid Import Energy / Grid Import | with DTSU666 | yes | yes |

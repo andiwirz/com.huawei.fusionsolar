@@ -4,6 +4,7 @@ const { Device } = require('homey');
 const { withSettingsLog, applySettingSync, record } = require('../../lib/change-log');
 const {
   REGISTERS,
+  MPPT_ENERGY_REGISTERS,
   POWER_METER_REGISTERS,
   CONTROL_REGISTERS,
   isPowerMeterDataValid,
@@ -11,7 +12,7 @@ const {
   pvStringRegisters,
   MAX_PV_STRINGS,
 } = require('../../lib/modbus-registers');
-const { notRead, readModbusRegisters, writeModbusRegister, writeModbusU32, parseIntSafe, unavailableMessage } = require('../../lib/modbus-client');
+const { notRead, refused, readModbusRegisters, writeModbusRegister, writeModbusU32, parseIntSafe, unavailableMessage } = require('../../lib/modbus-client');
 const { pendingModeWrites, syncModeSettings, applyModeWrites, revertModeSetting } = require('../../lib/mode-settings');
 const { logPollOk, logPollError } = require('../../lib/poll-log');
 const { keepLast } = require('../../lib/capability-order');
@@ -52,6 +53,11 @@ const POWER_METER_CAPABILITIES = [
   'meter_power.grid_export',
   'meter_power.grid_import',
 ];
+
+// The MPPT energy counters (see _fetchMpptEnergy): how many unanswered attempts, none ever
+// having been answered, before the driver pauses asking — and for how long it then does.
+const MPPT_ENERGY_MAX_SILENT = 3;
+const MPPT_ENERGY_PAUSE_MS   = 6 * 60 * 60 * 1000;
 
 // Old capability names from previous app versions – removed during migration
 const DEPRECATED_CAPABILITIES = [
@@ -768,6 +774,7 @@ class SUN2000ModbusDevice extends Device {
       await this._set('measure_temperature.invertor', data.internalTemperature ?? null);
       await this._set('meter_power',                data.accumulatedYieldEnergy ?? null);
       await this._set('meter_power.daily',          data.dailyYieldEnergy ?? null);
+      await this._publishDcEnergy('meter_power.pv_total', data.totalDcInputEnergy);
       await this._set('measure_voltage.pv1',        data.pv1Voltage ?? null);
       await this._set('measure_voltage.pv2',        data.pv2Voltage ?? null);
       await this._set('measure_current.pv1',        data.pv1Current ?? null);
@@ -804,6 +811,7 @@ class SUN2000ModbusDevice extends Device {
       this._controlPollCounter = (this._controlPollCounter + 1) % 5;
       if (this._controlPollCounter === 0) {
         await this._fetchControl(address, port, modbusId);
+        await this._fetchMpptEnergy(address, port, modbusId, abort);
       }
 
       if (powerRead && prevPower !== newPower) {
@@ -868,6 +876,64 @@ class SUN2000ModbusDevice extends Device {
           }
         }
       }
+    }
+  }
+
+  /**
+   * A DC-side lifetime counter: generation as the panels delivered it, before the battery and
+   * the conversion (1.3.28). The row is added with the first reading above zero, so an
+   * inverter that lacks the counter — refused, silent, or answered with 0 — gets no row
+   * reading 0.00 kWh for good. Once there it stays, and a poll without a value keeps the last.
+   */
+  async _publishDcEnergy(cap, kwh) {
+    if (typeof kwh !== 'number' || !Number.isFinite(kwh) || kwh <= 0) return;
+    // Huawei's "no value" markers, 0x7FFFFFFF and 0xFFFFFFFF, seen here after the gain of 100.
+    if (Math.round(kwh * 100) >= 0x7FFFFFFF) return;
+    if (!this.hasCapability(cap)) {
+      try {
+        await this.addCapability(cap);
+        this.log(`${cap} added: the inverter reports ${kwh} kWh`);
+      } catch (err) {
+        this.error(`addCapability(${cap}) failed:`, err.message);
+        return;
+      }
+    }
+    await this._set(cap, kwh);
+  }
+
+  /**
+   * The energy counters per MPP tracker, in a request of their own every fifth poll: they
+   * move slowly, and many dongles are short of time as it is. A register the inverter
+   * refuses is left alone for MPPT_ENERGY_PAUSE_MS, and so are both when it has never
+   * answered them in MPPT_ENERGY_MAX_SILENT attempts. A pause and not a verdict: an inverter
+   * asked while it is shutting down or starting may refuse what it answers by day.
+   */
+  async _fetchMpptEnergy(address, port, modbusId, shouldAbort) {
+    if (shouldAbort()) return;
+    this._mpptEnergyPaused ??= {};
+    const now    = Date.now();
+    const wanted = Object.entries(MPPT_ENERGY_REGISTERS).filter(([n]) => !(this._mpptEnergyPaused[n] > now));
+    if (!wanted.length) return;
+    const pause = (names, why) => {
+      for (const n of names) this._mpptEnergyPaused[n] = now + MPPT_ENERGY_PAUSE_MS;
+      this.log(`MPPT energy: ${names.join(', ')} not asked for the next 6 h — ${why}`);
+    };
+    try {
+      const e = await readModbusRegisters(address, port, modbusId, Object.fromEntries(wanted), shouldAbort);
+      const names = wanted.map(([n]) => n);
+      const no    = names.filter((n) => refused(e, n));
+      if (no.length) pause(no, 'refused by the inverter');
+      if (names.some((n) => typeof e[n] === 'number')) this._mpptEnergySeen = true;
+      await this._publishDcEnergy('meter_power.mppt1', e.mppt1DcEnergy);
+      await this._publishDcEnergy('meter_power.mppt2', e.mppt2DcEnergy);
+    } catch (err) {
+      // Its own fault only: the poll that brought everything else stands.
+      this.log('MPPT energy read skipped:', err.message);
+      if (!err.modbusSilent || this._mpptEnergySeen) return;
+      this._mpptEnergySilent = (this._mpptEnergySilent || 0) + 1;
+      if (this._mpptEnergySilent < MPPT_ENERGY_MAX_SILENT) return;
+      this._mpptEnergySilent = 0;
+      pause(wanted.map(([n]) => n), 'no answer');
     }
   }
 
